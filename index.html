@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ASCII Portrait Studio</title>
+  <title>Message Portrait Studio</title>
   <style>
     :root {
       --bg: #0f0b0a;
@@ -172,6 +172,37 @@
       width: 100%;
       accent-color: #ffc37f;
       cursor: pointer;
+    }
+
+    .message-input {
+      width: 100%;
+      min-height: 118px;
+      padding: 12px 13px;
+      border: 1px solid rgba(255, 235, 214, 0.12);
+      border-radius: 16px;
+      resize: vertical;
+      background: rgba(255, 245, 233, 0.05);
+      color: var(--text);
+      font: inherit;
+      line-height: 1.45;
+    }
+
+    .message-input::placeholder {
+      color: rgba(201, 178, 154, 0.72);
+    }
+
+    .message-input:focus {
+      outline: 2px solid rgba(255, 211, 154, 0.18);
+      outline-offset: 2px;
+      border-color: rgba(255, 211, 154, 0.34);
+    }
+
+    .control-note {
+      display: block;
+      margin-top: 10px;
+      color: var(--muted);
+      font-size: 0.88rem;
+      line-height: 1.45;
     }
 
     .action-row {
@@ -381,12 +412,12 @@
   <main class="page">
     <section class="app-shell">
       <section class="panel controls">
-        <div class="eyebrow">ASCII Portrait Studio</div>
-        <h1>Turn any photo into a warm ASCII portrait.</h1>
+        <div class="eyebrow">Message Portrait Studio</div>
+        <h1>Turn any photo into a portrait built from your message.</h1>
         <p class="intro">
-          Upload a picture, and this page will rebuild it with dense text glyphs,
-          stronger contrast, warm paper tones, and a downloadable image output that
-          matches the reference style.
+          Upload a picture, write a confession or special note, and this page will
+          rebuild the portrait from your own repeated text with strong contrast,
+          warm paper tones, and a downloadable high-resolution canvas.
         </p>
 
         <label class="upload-card">
@@ -398,6 +429,22 @@
         </label>
 
         <div class="control-grid">
+          <label class="control" for="messageInput">
+            <span class="control-head">
+              <span class="control-label">Special message</span>
+              <span class="control-value" id="messageValue"></span>
+            </span>
+            <textarea
+              class="message-input"
+              id="messageInput"
+              rows="5"
+              placeholder="Type the confession or special message you want woven into the portrait."
+            >I love you more every day. Stay with me forever.</textarea>
+            <span class="control-note">
+              The portrait repeats this text line by line. Zoom the canvas or the downloaded PNG to read it clearly.
+            </span>
+          </label>
+
           <label class="control" for="density">
             <span class="control-head">
               <span class="control-label">Density</span>
@@ -440,12 +487,12 @@
         </div>
 
         <div class="action-row">
-          <button class="primary" id="renderButton" type="button">Transform Portrait</button>
+          <button class="primary" id="renderButton" type="button">Transform With Message</button>
           <button class="secondary" id="downloadButton" type="button" disabled>Download PNG</button>
           <button class="ghost" id="resetButton" type="button">Reset Style</button>
         </div>
 
-        <p class="status" id="status">Upload a photo to generate the ASCII portrait.</p>
+        <p class="status" id="status">Upload a photo to generate a portrait built from your message.</p>
       </section>
 
       <section class="panel preview">
@@ -454,7 +501,7 @@
             <h2>Preview Workspace</h2>
             <p class="preview-subtitle" id="fileLabel">No image loaded yet.</p>
           </div>
-          <div class="badge">Canvas Output</div>
+          <div class="badge">Message Canvas</div>
         </div>
 
         <div class="preview-grid">
@@ -463,9 +510,9 @@
             <figcaption class="card-label">Original</figcaption>
           </figure>
 
-          <figure class="preview-card" id="resultCard" data-placeholder="The transformed ASCII portrait will render here.">
+          <figure class="preview-card" id="resultCard" data-placeholder="The transformed message portrait will render here.">
             <canvas id="outputCanvas"></canvas>
-            <figcaption class="card-label">ASCII Portrait</figcaption>
+            <figcaption class="card-label">Message Portrait</figcaption>
           </figure>
         </div>
       </section>
@@ -474,6 +521,7 @@
 
   <script>
     const defaults = {
+      message: "I love you more every day. Stay with me forever.",
       density: 220,
       contrast: 152,
       brightness: 8,
@@ -481,18 +529,8 @@
       warmth: 72
     };
 
-    const glyphGroups = [
-      "   ",
-      "..,''`",
-      ":;~^",
-      "-_=+!i|",
-      "tfjrxnuv",
-      "czXYUJCLQ0",
-      "OZmwqpdbkhao",
-      "*#MW&8%B@$"
-    ];
-
     const imageInput = document.getElementById("imageInput");
+    const messageInput = document.getElementById("messageInput");
     const renderButton = document.getElementById("renderButton");
     const downloadButton = document.getElementById("downloadButton");
     const resetButton = document.getElementById("resetButton");
@@ -512,6 +550,7 @@
     };
 
     const valueLabels = {
+      message: document.getElementById("messageValue"),
       density: document.getElementById("densityValue"),
       contrast: document.getElementById("contrastValue"),
       brightness: document.getElementById("brightnessValue"),
@@ -526,7 +565,7 @@
     const state = {
       image: null,
       imageUrl: "",
-      fileBase: "ascii-portrait",
+      fileBase: "message-portrait",
       scheduled: 0,
       hasRender: false
     };
@@ -540,7 +579,13 @@
       return raw - Math.floor(raw);
     }
 
+    function normalizeMessage(value) {
+      return value.replace(/\s+/g, " ").trim();
+    }
+
     function updateValueLabels() {
+      const message = normalizeMessage(messageInput.value);
+      valueLabels.message.textContent = message.length + " chars";
       valueLabels.density.textContent = controls.density.value + " cols";
       valueLabels.contrast.textContent = (Number(controls.contrast.value) / 100).toFixed(2) + "x";
       valueLabels.brightness.textContent = (Number(controls.brightness.value) >= 0 ? "+" : "") + controls.brightness.value;
@@ -558,7 +603,7 @@
         .replace(/\.[^.]+$/, "")
         .replace(/[^a-z0-9_-]+/gi, "-")
         .replace(/^-+|-+$/g, "")
-        .toLowerCase() || "ascii-portrait";
+        .toLowerCase() || "message-portrait";
     }
 
     function setImageLoaded(imageUrl) {
@@ -579,6 +624,7 @@
 
     function readControlValues() {
       return {
+        message: normalizeMessage(messageInput.value),
         density: Number(controls.density.value),
         contrast: Number(controls.contrast.value) / 100,
         brightness: Number(controls.brightness.value),
@@ -587,41 +633,13 @@
       };
     }
 
-    function pickFromBucket(bucket, x, y, tone) {
-      if (!bucket) {
-        return " ";
-      }
-
-      const seed = (
-        ((x + 1) * 73856093) ^
-        ((y + 1) * 19349663) ^
-        (Math.round(tone) * 83492791)
-      ) >>> 0;
-
-      return bucket[seed % bucket.length] || " ";
+    function buildMessageFlow(message) {
+      return message + "   ";
     }
 
-    function pickGlyph(ink, edge, dx, dy, x, y, tone) {
-      const absDx = Math.abs(dx);
-      const absDy = Math.abs(dy);
-
-      if (edge > 68) {
-        if (absDx > absDy * 1.35) {
-          return pickFromBucket(ink > 0.58 ? "WM#|!Il1" : "|!Il:", x, y, tone);
-        }
-
-        if (absDy > absDx * 1.35) {
-          return pickFromBucket(ink > 0.58 ? "wmx-_=" : "-_~=", x, y, tone);
-        }
-
-        return pickFromBucket((dx * dy) >= 0 ? "\\/xkv" : "/\\\\xkv", x, y, tone);
-      }
-
-      const bucketIndex = Math.min(
-        glyphGroups.length - 1,
-        Math.floor(clamp(ink + (edge / 480), 0, 0.9999) * glyphGroups.length)
-      );
-      return pickFromBucket(glyphGroups[bucketIndex], x, y, tone);
+    function getMessageCharacter(flow, x, y) {
+      const rowOffset = ((y * 7) + (y * y * 3)) % flow.length;
+      return flow[(rowOffset + x) % flow.length];
     }
 
     function createPaperGradient(context, width, height, warmth) {
@@ -751,9 +769,17 @@
       }
 
       const options = readControlValues();
-      const charWidth = 4.18;
-      const charHeight = 5.02;
-      const margin = 22;
+      if (!options.message) {
+        messageInput.focus();
+        setStatus("Enter a message before transforming the portrait.", true);
+        return;
+      }
+
+      const messageFlow = buildMessageFlow(options.message);
+      const fontSize = 5.95;
+      const charWidth = 4.72;
+      const charHeight = 6.08;
+      const margin = 24;
       const exportScale = 3;
       const aspect = state.image.naturalHeight / state.image.naturalWidth || 1;
       const rows = Math.max(84, Math.round(options.density * aspect * (charWidth / charHeight)));
@@ -778,11 +804,11 @@
       outputContext.fillStyle = createPaperGradient(outputContext, logicalWidth, logicalHeight, options.warmth);
       outputContext.fillRect(0, 0, logicalWidth, logicalHeight);
 
-      outputContext.font = '700 5.45px "Courier New", monospace';
+      outputContext.font = '700 ' + fontSize + 'px "Courier New", monospace';
       outputContext.textBaseline = "top";
       outputContext.textAlign = "left";
 
-      // Each down-sampled source pixel becomes one glyph, with denser characters in darker areas.
+      // Each down-sampled source pixel becomes one character from the user's message.
       for (let y = 0; y < sourceCanvas.height; y += 1) {
         for (let x = 0; x < sourceCanvas.width; x += 1) {
           const index = (y * sourceCanvas.width) + x;
@@ -795,20 +821,8 @@
           const dy = down - up;
           const edge = Math.min(255, Math.hypot(dx, dy) * 1.12);
           const ink = clamp((1 - (tone / 255)) + (edge / 760), 0, 1);
-
-          let glyph = pickGlyph(ink, edge, dx, dy, x, y, tone);
-          let alpha = 0;
-
-          if (glyph === " ") {
-            if (noise2D(x + 3.2, y + 4.4) > 0.984) {
-              glyph = ".";
-              alpha = 0.04;
-            } else {
-              continue;
-            }
-          } else {
-            alpha = 0.12 + (Math.pow(ink, 0.84) * 0.86);
-          }
+          const glyph = getMessageCharacter(messageFlow, x, y);
+          const alpha = clamp(0.08 + (Math.pow(ink, 0.92) * 0.78) + (edge / 2200), 0.08, 0.97);
 
           const pixel = index * 4;
           const [inkR, inkG, inkB] = toInkColor(
@@ -826,12 +840,12 @@
             margin + (y * charHeight)
           );
 
-          if (edge > 72 && ink > 0.28) {
-            outputContext.fillStyle = "rgba(12, 8, 6, 0.08)";
+          if (glyph !== " " && edge > 72 && ink > 0.28) {
+            outputContext.fillStyle = "rgba(12, 8, 6, 0.1)";
             outputContext.fillText(
               glyph,
-              margin + (x * charWidth) + 0.12,
-              margin + (y * charHeight) + 0.08
+              margin + (x * charWidth) + 0.14,
+              margin + (y * charHeight) + 0.1
             );
           }
         }
@@ -848,7 +862,7 @@
         Math.round(logicalWidth) +
         " x " +
         Math.round(logicalHeight) +
-        " px. Use Download PNG to save it.",
+        " px. Zoom the canvas or downloaded PNG to read the repeated message.",
         false
       );
     }
@@ -862,7 +876,7 @@
         cancelAnimationFrame(state.scheduled);
       }
 
-      setStatus("Rendering ASCII portrait...", false);
+      setStatus("Rendering message portrait...", false);
       state.scheduled = requestAnimationFrame(() => {
         state.scheduled = 0;
         renderPortrait();
@@ -887,7 +901,7 @@
         state.imageUrl = nextUrl;
         state.fileBase = sanitizeFileBase(file.name);
         setImageLoaded(nextUrl);
-        setStatus("Image loaded. Rendering portrait...", false);
+        setStatus("Image loaded. Rendering message portrait...", false);
         scheduleRender();
       };
 
@@ -900,7 +914,11 @@
     }
 
     function resetControls() {
+      messageInput.value = defaults.message;
       Object.keys(defaults).forEach((key) => {
+        if (key === "message") {
+          return;
+        }
         controls[key].value = defaults[key];
       });
       updateValueLabels();
@@ -919,7 +937,7 @@
       }
 
       const link = document.createElement("a");
-      link.download = state.fileBase + "-ascii-portrait.png";
+      link.download = state.fileBase + "-message-portrait.png";
       link.href = outputCanvas.toDataURL("image/png");
       link.click();
       setStatus("Download started for " + link.download + ".", false);
@@ -941,6 +959,12 @@
 
     downloadButton.addEventListener("click", downloadRender);
     resetButton.addEventListener("click", resetControls);
+    messageInput.addEventListener("input", () => {
+      updateValueLabels();
+      if (state.image) {
+        scheduleRender();
+      }
+    });
 
     Object.values(controls).forEach((control) => {
       control.addEventListener("input", () => {
